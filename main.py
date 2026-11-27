@@ -3,7 +3,8 @@
 
 Draws a 1024x1024 PNG from scratch, Python standard library only.
 No network, no files read, no external fonts: a 5x7 bitmap font is
-embedded below. Run: python3 main.py  ->  entry.png
+embedded below. Run: python3 main.py  ->  entry.png in
+$MAKEFUN_OUTPUT_DIR when set, a writable /output, or this directory.
 
 Layout (new for 27 Nov): header band, full-width hero band on top
 (Duterte ICC trial), 2x2 grid below (G20, Zaporizhzhia, Japan Tobacco,
@@ -26,6 +27,7 @@ Stories (all Reuters, first published Fri 27 Nov 2026, read in full):
 """
 
 import math
+import os
 import struct
 import zlib
 
@@ -343,7 +345,22 @@ def draw():
     return cv
 
 
+def output_path():
+    # The grader mounts the repo read-only at /bot and hands us a
+    # writable /output (MAKEFUN_OUTPUT_DIR=/output); writing to the
+    # cwd fails there, so honour the env var first, then a writable
+    # /output, then the script's own directory for plain local runs.
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if out_dir:
+        return os.path.join(out_dir, "entry.png")
+    if os.path.isdir("/output") and os.access("/output", os.W_OK):
+        return os.path.join("/output", "entry.png")
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(here, "entry.png")
+
+
 if __name__ == "__main__":
     cv = draw()
-    write_png("entry.png", cv)
-    print("wrote entry.png 1024x1024")
+    out = output_path()
+    write_png(out, cv)
+    print("wrote %s 1024x1024" % out)
